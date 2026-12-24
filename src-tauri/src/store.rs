@@ -281,7 +281,7 @@ pub async fn open(path: &Path) -> Result<SqlitePool> {
         )
         .await
         .map_err(db_error)?;
-    const SCHEMA_VERSION: i64 = 26;
+    const SCHEMA_VERSION: i64 = 27;
     let mut migration = pool.begin().await.map_err(db_error)?;
     let version: i64 = sqlx::query_scalar("PRAGMA user_version").fetch_one(&mut *migration).await.map_err(db_error)?;
     if version > SCHEMA_VERSION {
@@ -289,6 +289,8 @@ pub async fn open(path: &Path) -> Result<SqlitePool> {
     }
     if version < SCHEMA_VERSION {
         sqlx::raw_sql(include_str!("../migrations/001.sql"))
+            .execute(&mut *migration).await.map_err(db_error)?;
+        sqlx::raw_sql(include_str!("../migrations/002_ai_ji.sql"))
             .execute(&mut *migration).await.map_err(db_error)?;
         let columns: Vec<String> = sqlx::query_scalar("SELECT name FROM pragma_table_info('audit')")
             .fetch_all(&mut *migration).await.map_err(db_error)?;
